@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>FNAF: Grand Star Rebellion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    margin:0;
+    background:#050505;
+    color:#0eebff;
+    font-family:"Courier New", monospace;
+    overflow:hidden;
+}
+#game{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    background:#000;
+}
+#player, .enemy, .ally{
+    position:absolute;
+    width:40px;
+    height:40px;
+}
+#player{
+    background:#00ffff;
+}
+.enemy{
+    background:#ff0033;
+}
+.ally{
+    background:#00ff66;
+}
+#hud{
+    position:fixed;
+    top:10px;
+    left:10px;
+    font-size:14px;
+}
+#controls{
+    position:fixed;
+    bottom:10px;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    padding:10px;
+}
+.btn{
+    background:#111;
+    border:2px solid #0eebff;
+    color:#0eebff;
+    padding:15px;
+    border-radius:10px;
+}
+.center{
+    display:flex;
+    gap:10px;
+}
+#dialogueBox{
+    position:fixed;
+    bottom:90px;
+    width:90%;
+    left:5%;
+    background:#111;
+    border:2px solid #ff00ff;
+    padding:10px;
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <div id="player"></div>
+</div>
+
+<div id="hud">
+    ❤️ Vida: <span id="life">100</span><br>
+    ⚡ Energia: <span id="energy">0</span><br>
+    🎯 Objetivo: <span id="objective">Explore o Shopping</span>
+</div>
+
+<div id="dialogueBox"></div>
+
+<!-- CONTROLES MOBILE -->
+<div id="controls">
+    <div class="center">
+        <button class="btn" onclick="move(-1)">⬅️</button>
+        <button class="btn" onclick="move(1)">➡️</button>
+    </div>
+    <div class="center">
+        <button class="btn" onclick="jump()">⬆️</button>
+        <button class="btn" onclick="action()">🖐️</button>
+    </div>
+</div>
+
+<script>
+/* ======================
+   VARIÁVEIS PRINCIPAIS
+====================== */
+const player = document.getElementById("player");
+const game = document.getElementById("game");
+const dialogueBox = document.getElementById("dialogueBox");
+
+let x = 50, y = 300, vy = 0;
+let life = 100;
+let energy = 0;
+let gravity = 0.8;
+let grounded = false;
+
+let allies = [];
+let enemies = [];
+let mimicActive = false;
+
+/* ======================
+   PLAYER
+====================== */
+function updatePlayer(){
+    vy += gravity;
+    y += vy;
+    if(y >= 300){
+        y = 300;
+        vy = 0;
+        grounded = true;
+    }
+    player.style.left = x+"px";
+    player.style.top = y+"px";
+}
+function move(dir){
+    x += dir * 15;
+}
+function jump(){
+    if(grounded){
+        vy = -15;
+        grounded = false;
+    }
+}
+function action(){
+    showDialogue("NICO","Estou pronto.");
+}
+
+/* ======================
+   HUD
+====================== */
+function updateHUD(){
+    document.getElementById("life").innerText = life;
+    document.getElementById("energy").innerText = energy;
+}
+
+/* ======================
+   DIÁLOGOS
+====================== */
+function showDialogue(name,text){
+    dialogueBox.style.display="block";
+    dialogueBox.innerHTML = "<b style='color:#ff00ff'>"+name+":</b> "+text;
+    setTimeout(()=>dialogueBox.style.display="none",4000);
+}
+
+/* ======================
+   IA DOS INIMIGOS
+====================== */
+function createEnemy(name,x,y){
+    let e = document.createElement("div");
+    e.className="enemy";
+    e.style.left=x+"px";
+    e.style.top=y+"px";
+    game.appendChild(e);
+
+    let enemy = {
+        el:e,
+        x:x,
+        y:y,
+        state:"patrol",
+        name:name
+    };
+
+    enemies.push(enemy);
+}
+
+function enemyAI(){
+    enemies.forEach(e=>{
+        let dist = Math.abs(e.x - x);
+        if(dist < 150){
+            e.state="chase";
+        }else{
+            e.state="patrol";
+        }
+
+        if(e.state==="chase"){
+            e.x += (x > e.x ? 2 : -2);
+            if(dist < 30){
+                life -= 0.5;
+            }
+        }else{
+            e.x += Math.sin(Date.now()/500);
+        }
+
+        e.el.style.left=e.x+"px";
+    });
+}
+
+/* ======================
+   ALIADOS
+====================== */
+function recruitAlly(name){
+    let a = document.createElement("div");
+    a.className="ally";
+    a.style.left=(x+50)+"px";
+    a.style.top="300px";
+    game.appendChild(a);
+
+    allies.push({name:name,el:a});
+    showDialogue(name,"Eu estou com você.");
+}
+
+/* ======================
+   THE MIMIC (BOSS)
+====================== */
+function activateMimic(){
+    mimicActive = true;
+    createEnemy("THE MIMIC",600,300);
+    showDialogue("THE MIMIC","Nico... venha sozinho...");
+}
+
+/* ======================
+   MISSÕES
+====================== */
+setTimeout(()=>{
+    showDialogue("ROXY","Nico... eu lembro de você.");
+    recruitAlly("ROXY");
+    document.getElementById("objective").innerText="Vá ao Boliche";
+},2000);
+
+setTimeout(()=>{
+    showDialogue("BONNIE","Se a Roxy confia...");
+    recruitAlly("BONNIE");
+    document.getElementById("objective").innerText="Roube energia do Balloon Boy";
+},6000);
+
+setTimeout(()=>{
+    showDialogue("BALLOON BOY","Hahaha!");
+    energy = 1;
+    document.getElementById("objective").innerText="Foxy reativado";
+    recruitAlly("FOXY");
+},10000);
+
+setTimeout(()=>{
+    activateMimic();
+    document.getElementById("objective").innerText="DERROTE THE MIMIC";
+},15000);
+
+/* ======================
+   LOOP DO JOGO
+====================== */
+function gameLoop(){
+    updatePlayer();
+    enemyAI();
+    updateHUD();
+
+    if(life <= 0){
+        showDialogue("SISTEMA","GAME OVER");
+        return;
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+gameLoop();
+</script>
+
+</body>
+  </html>
